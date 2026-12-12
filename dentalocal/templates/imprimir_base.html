@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}{% endblock %} · {{ cfg.clinica_nombre }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+</head>
+<body class="print-page">
+  <div class="print-actions no-print">
+    <button class="btn primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <button class="btn" onclick="window.close()">Cerrar</button>
+  </div>
+  <div class="hoja {% block hoja_class %}{% endblock %}">
+    <header class="membrete">
+      <img src="{{ url_for('static', filename='img/diente.svg') }}" alt="">
+      <div>
+        <h1>{{ cfg.clinica_nombre }}</h1>
+        <p>{{ cfg.clinica_direccion }}{% if cfg.clinica_telefono %} · Tel. {{ cfg.clinica_telefono }}{% endif %}{% if cfg.clinica_nit %} · NIT {{ cfg.clinica_nit }}{% endif %}</p>
+      </div>
+      <div class="doc-id">{% block doc_id %}{% endblock %}</div>
+    </header>
+    {% block content %}{% endblock %}
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

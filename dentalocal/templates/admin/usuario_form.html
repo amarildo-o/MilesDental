@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Usuario{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+{% set x = u or {} %}
+<form method="post" class="card narrow">
+  {{ csrf() }}
+  <h2>{{ 'Editar usuario' if u else 'Nuevo usuario' }}</h2>
+  <label class="field"><span>Nombre completo <em>*</em></span><input name="nombre" value="{{ x.nombre or request.form.nombre or '' }}" required placeholder="Dr. Carlos Pérez"></label>
+  <div class="grid2">
+    <label class="field"><span>Usuario <em>*</em></span><input name="usuario" value="{{ x.usuario or request.form.usuario or '' }}" required></label>
+    <label class="field"><span>Rol</span>
+      <select name="rol">{% for k, n in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == (x.rol or 'doctor') }}>{{ n }}</option>{% endfor %}</select>
+    </label>
+    <label class="field"><span>{{ 'Nueva contraseña (dejar vacío para no cambiar)' if u else 'Contraseña *' }}</span><input type="password" name="clave" {{ '' if u else 'required' }} minlength="6" autocomplete="new-password"></label>
+    <label class="field"><span>Color en la agenda</span><input type="color" name="color" value="{{ x.color or '#2f7d6d' }}"></label>
+  </div>
+  {% if u %}<label class="check"><input type="checkbox" name="activo" value="1" {{ 'checked' if u.activo }}> Usuario activo</label>{% else %}<input type="hidden" name="activo" value="1">{% endif %}
+  <div class="actions"><a class="btn" href="{{ url_for('admin.usuarios') }}">Cancelar</a><button class="btn primary">Guardar</button></div>
+</form>
+{% if u and g.user.rol == 'admin' and u.id != g.user.id %}
+<form method="post" action="{{ url_for('admin.usuario_eliminar', uid=u.id) }}" class="card narrow" data-confirm="¿Eliminar este usuario? Esta acción no se puede deshacer.">
+  {{ csrf() }}
+  <h2>Eliminar usuario</h2>
+  <p class="muted small">Solo se elimina si el usuario no tiene citas, pagos, gastos ni otros registros. Si los tiene, usa «Usuario activo» para desactivarlo.</p>
+  <div class="actions"><button class="btn danger-text">Eliminar usuario</button></div>
+</form>
+{% endif %}
+{% endblock %}

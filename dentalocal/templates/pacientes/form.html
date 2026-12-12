@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo, area, csrf %}
+{% block title %}{{ 'Editar paciente' if editando else 'Nuevo paciente' }}{% endblock %}
+{% block content %}
+{% set p = p or {} %}
+<header class="page-head">
+  <h1>{{ 'Editar paciente' if editando else 'Nuevo paciente' }}</h1>
+</header>
+<form method="post" class="card">
+  {{ csrf() }}
+  <h3 class="sec">Datos personales</h3>
+  <div class="grid3">
+    {{ campo('nombres', 'Nombres', p.nombres, req=true) }}
+    {{ campo('apellidos', 'Apellidos', p.apellidos, req=true) }}
+    {{ campo('dpi', 'DPI', p.dpi) }}
+    {{ campo('fecha_nacimiento', 'Fecha de nacimiento', p.fecha_nacimiento, tipo='date') }}
+    <label class="field"><span>Sexo</span>
+      <select name="sexo">
+        <option value=""></option>
+        {% for s in ['Femenino', 'Masculino', 'Otro'] %}<option {{ 'selected' if p.sexo == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    {{ campo('ocupacion', 'Ocupación', p.ocupacion) }}
+  </div>
+  <h3 class="sec">Contacto</h3>
+  <div class="grid3">
+    {{ campo('telefono', 'Teléfono', p.telefono, tipo='tel', ph='5555-5555') }}
+    {{ campo('email', 'Correo electrónico', p.email, tipo='email') }}
+    {{ campo('contacto_emergencia', 'Contacto de emergencia', p.contacto_emergencia, ph='Nombre y teléfono') }}
+    {{ campo('direccion', 'Dirección', p.direccion, clase='span3') }}
+  </div>
+  <h3 class="sec">Historia médica</h3>
+  <div class="grid3">
+    {{ area('alergias', 'Alergias', p.alergias, ph='Penicilina, látex, anestesia…') }}
+    {{ area('antecedentes', 'Antecedentes médicos', p.antecedentes, ph='Diabetes, hipertensión, cardiopatías, embarazo…') }}
+    {{ area('medicamentos', 'Medicamentos actuales', p.medicamentos) }}
+    {{ area('notas', 'Notas generales', p.notas, clase='span3', filas=2) }}
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('pacientes.ficha', pid=pid) if editando else url_for('pacientes.lista') }}">Cancelar</a>
+    <button class="btn primary">Guardar paciente</button>
+  </div>
+</form>
+{% endblock %}

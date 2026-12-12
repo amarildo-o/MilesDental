@@ -1,0 +1,29 @@
+{% extends "imprimir_base.html" %}
+{% block title %}Presupuesto P-{{ '%04d' % pr.id }}{% endblock %}
+{% block doc_id %}<strong>PRESUPUESTO</strong><br>P-{{ '%04d' % pr.id }}<br><small>{{ pr.fecha | fecha }}</small>{% endblock %}
+{% block content %}
+<table class="kv">
+  <tr><th>Paciente</th><td>{{ pr.nombres }} {{ pr.apellidos }}</td><th>DPI</th><td>{{ pr.dpi or '—' }}</td></tr>
+  <tr><th>Doctor(a)</th><td>{{ pr.doctor or '—' }}</td><th>Estado</th><td>{{ ESTADOS[pr.estado] }}</td></tr>
+</table>
+<table class="tbl print-tbl">
+  <thead><tr><th>#</th><th>Tratamiento</th><th>Pieza</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr><td>{{ loop.index }}</td><td>{{ i.descripcion }}</td><td>{{ i.diente or '' }}</td><td class="num">{{ i.cantidad }}</td>
+      <td class="num">{{ i.precio_unitario | q }}</td><td class="num">{{ i.descuento | q if i.descuento else '' }}</td><td class="num">{{ i.total | q }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr class="big"><td colspan="6" class="right">TOTAL</td><td class="num">{{ total | q }}</td></tr>
+    {% if pagado %}<tr><td colspan="6" class="right">Abonado</td><td class="num">{{ pagado | q }}</td></tr>
+    <tr><td colspan="6" class="right">Saldo</td><td class="num">{{ (total - pagado) | q }}</td></tr>{% endif %}
+  </tfoot>
+</table>
+{% if pr.notas %}<p><strong>Notas:</strong> {{ pr.notas }}</p>{% endif %}
+<p class="small">Este presupuesto tiene una validez de 30 días. Los precios pueden variar si el diagnóstico cambia durante el tratamiento.</p>
+<div class="firmas">
+  <div>Firma del paciente</div>
+  <div>{{ pr.doctor or 'Doctor(a)' }}</div>
+</div>
+{% endblock %}

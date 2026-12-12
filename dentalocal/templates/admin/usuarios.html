@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="card flush">
+  <div class="card-head pad"><h2>Usuarios del sistema</h2><a class="btn primary" href="{{ url_for('admin.usuario_form') }}">+ Nuevo usuario</a></div>
+  <table class="tbl hover">
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+    <tr data-href="{{ url_for('admin.usuario_form', uid=u.id) }}" class="{{ 'anulado' if not u.activo }}">
+      <td><span class="dot" style="background: {{ u.color }}"></span> <a href="{{ url_for('admin.usuario_form', uid=u.id) }}">{{ u.nombre }}</a></td>
+      <td>{{ u.usuario }}</td><td>{{ ROLES[u.rol] }}</td><td>{{ 'Activo' if u.activo else 'Inactivo' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card">
+  <h2>¿Qué puede hacer cada rol?</h2>
+  <ul class="plain small">
+    <li><strong>Administrador:</strong> todo, incluyendo reportes financieros, usuarios, respaldos y anular pagos.</li>
+    <li><strong>Doctor(a):</strong> agenda, pacientes, ficha clínica, odontograma, presupuestos y catálogo de tratamientos. Aparece como opción en la agenda.</li>
+    <li><strong>Asistente:</strong> mismos permisos que Recepción.</li>
+    <li><strong>Recepción:</strong> agenda, pacientes (datos), presupuestos, pagos, caja e inventario. No puede editar notas clínicas ni el odontograma.</li>
+  </ul>
+</div>
+{% endblock %}

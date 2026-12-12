@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<div class="card narrow center">
+  <h1>{{ {400: 'Solicitud no válida', 403: 'Acceso restringido', 404: 'No encontrado'}.get(error.code, 'Error') }}</h1>
+  <p class="muted">{{ error.description }}</p>
+  <p><a class="btn" href="{{ url_for('inicio.index') }}">Volver al inicio</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "imprimir_base.html" %}
+{% block title %}Ficha clínica {{ p.nombres }} {{ p.apellidos }}{% endblock %}
+{% block doc_id %}<strong>FICHA CLÍNICA</strong><br>#{{ p.id }}<br><small>{{ hoy | fecha }}</small>{% endblock %}
+{% block content %}
+<section class="print-sec">
+  <h2>Datos del paciente</h2>
+  <table class="kv">
+    <tr><th>Nombre</th><td>{{ p.nombres }} {{ p.apellidos }}</td><th>DPI</th><td>{{ p.dpi or '—' }}</td></tr>
+    <tr><th>Nacimiento</th><td>{{ p.fecha_nacimiento | fecha or '—' }}{% if p.fecha_nacimiento %} ({{ p.fecha_nacimiento | edad }} años){% endif %}</td><th>Sexo</th><td>{{ p.sexo or '—' }}</td></tr>
+    <tr><th>Teléfono</th><td>{{ p.telefono or '—' }}</td><th>Correo</th><td>{{ p.email or '—' }}</td></tr>
+    <tr><th>Dirección</th><td colspan="3">{{ p.direccion or '—' }}</td></tr>
+    <tr><th>Alergias</th><td colspan="3"><strong>{{ p.alergias or 'Ninguna conocida' }}</strong></td></tr>
+    <tr><th>Antecedentes</th><td colspan="3">{{ p.antecedentes or '—' }}</td></tr>
+    <tr><th>Medicamentos</th><td colspan="3">{{ p.medicamentos or '—' }}</td></tr>
+  </table>
+</section>
+<section class="print-sec">
+  <h2>Odontograma</h2>
+  <div id="odontograma" class="odontograma print" data-editable="0"></div>
+  <div id="odonto-resumen" class="odonto-resumen"></div>
+</section>
+<section class="print-sec">
+  <h2>Evolución clínica</h2>
+  {% if evoluciones %}
+  <table class="tbl print-tbl">
+    <thead><tr><th style="width: 80px">Fecha</th><th>Detalle</th><th style="width: 120px">Doctor(a)</th></tr></thead>
+    <tbody>
+    {% for e in evoluciones %}
+      <tr><td>{{ e.fecha | fecha }}</td>
+        <td>{% if e.motivo %}<b>Motivo:</b> {{ e.motivo }}<br>{% endif %}{% if e.diagnostico %}<b>Dx:</b> {{ e.diagnostico }}<br>{% endif %}{% if e.tratamiento %}<b>Tx:</b> {{ e.tratamiento }}<br>{% endif %}{% if e.indicaciones %}<b>Indicaciones:</b> {{ e.indicaciones }}{% endif %}</td>
+        <td>{{ e.doctor or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>Sin notas registradas.</p>{% endif %}
+</section>
+<script id="odonto-data" type="application/json">{{ odonto | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/odontograma.js') }}?v={{ version }}"></script>{% endblock %}

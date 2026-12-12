@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Configuración inicial{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<div class="auth-card wide">
+  <img class="auth-logo" src="{{ url_for('static', filename='img/diente.svg') }}" alt="">
+  <h1>Bienvenido a MilesDental</h1>
+  <p class="muted">Crea la cuenta de administrador. Después podrás agregar doctores y personal de recepción.</p>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Nombre de la clínica</span><input name="clinica" placeholder="Clínica Dental Sonrisas" value="{{ request.form.clinica }}"></label>
+    <label class="field"><span>Tu nombre <em>*</em></span><input name="nombre" required placeholder="Dra. Ana López" value="{{ request.form.nombre }}"></label>
+    <label class="field"><span>Usuario <em>*</em></span><input name="usuario" required placeholder="ana" value="{{ request.form.usuario }}"></label>
+    <div class="grid2">
+      <label class="field"><span>Contraseña <em>*</em></span><input type="password" name="clave" required minlength="6"></label>
+      <label class="field"><span>Repetir contraseña <em>*</em></span><input type="password" name="clave2" required minlength="6"></label>
+    </div>
+    <button class="btn primary block">Crear cuenta y empezar</button>
+  </form>
+</div>
+{% endblock %}

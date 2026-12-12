@@ -1,0 +1,16 @@
+{% extends "imprimir_base.html" %}
+{% block title %}Recibo R-{{ '%05d' % pago.id }}{% endblock %}
+{% block hoja_class %}media{% endblock %}
+{% block doc_id %}<strong>RECIBO</strong><br>R-{{ '%05d' % pago.id }}<br><small>{{ pago.fecha | fecha }}</small>{% endblock %}
+{% block content %}
+{% if pago.anulado %}<div class="sello-anulado">ANULADO</div>{% endif %}
+<table class="kv">
+  <tr><th>Recibimos de</th><td colspan="3"><strong>{{ pago.nombres }} {{ pago.apellidos }}</strong>{% if pago.dpi %} · DPI {{ pago.dpi }}{% endif %}</td></tr>
+  <tr><th>La cantidad de</th><td colspan="3" class="monto-grande">{{ pago.monto | q }}</td></tr>
+  <tr><th>Forma de pago</th><td>{{ METODOS[pago.metodo] }}</td><th>Referencia</th><td>{{ pago.referencia or '—' }}</td></tr>
+  <tr><th>Concepto</th><td colspan="3">{% if pago.presupuesto_id %}Abono a presupuesto P-{{ '%04d' % pago.presupuesto_id }}{% else %}Abono a cuenta por servicios odontológicos{% endif %}{% if pago.notas %} · {{ pago.notas }}{% endif %}</td></tr>
+  <tr><th>Saldo pendiente</th><td colspan="3">{{ cuenta.saldo | q }}</td></tr>
+</table>
+<div class="firmas"><div>Recibido por: {{ pago.usuario or '' }}</div></div>
+<p class="small center muted">Este recibo es un comprobante interno y no sustituye una factura.</p>
+{% endblock %}

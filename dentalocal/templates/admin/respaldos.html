@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Respaldos{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="cols">
+  <section class="card flush grow">
+    <div class="card-head pad">
+      <h2>Respaldos de la base de datos</h2>
+      <form method="post">{{ csrf() }}<button class="btn primary">Crear respaldo ahora</button></form>
+    </div>
+    {% if archivos %}
+    <table class="tbl">
+      <thead><tr><th>Archivo</th><th class="num">Tamaño</th><th></th></tr></thead>
+      <tbody>
+      {% for a in archivos %}
+      <tr><td>{{ a.nombre }}</td><td class="num">{{ '%.0f' % a.tam }} KB</td>
+        <td class="right"><a class="btn xs" href="{{ url_for('admin.descargar_respaldo', nombre=a.nombre) }}">Descargar</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">Aún no hay respaldos.</p>{% endif %}
+  </section>
+  <section class="card side-col">
+    <h2>Cómo proteger tus datos</h2>
+    <ul class="plain small">
+      <li>El programa hace un <strong>respaldo automático</strong> cada día al iniciar y guarda los últimos 30.</li>
+      <li>Carpeta de respaldos en el servidor:<br><code>{{ carpeta }}</code></li>
+      <li><strong>Importante:</strong> copia un respaldo al menos una vez por semana a una USB o disco externo. Si la computadora se daña, es la única copia.</li>
+      <li>Para restaurar, sigue las instrucciones del archivo <code>LEEME.md</code> (sección «Restaurar un respaldo»).</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

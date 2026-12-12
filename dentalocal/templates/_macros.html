@@ -1,0 +1,32 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro estado_cita(e) -%}
+<span class="pill cita-{{ e }}">{{ {'programada':'Programada','confirmada':'Confirmada','atendida':'Atendida','no_asistio':'No asistió','cancelada':'Cancelada'}[e] }}</span>
+{%- endmacro %}
+
+{% macro estado_pres(e) -%}
+<span class="pill pres-{{ e }}">{{ {'borrador':'Borrador','aprobado':'Aprobado','rechazado':'Rechazado','completado':'Completado'}[e] }}</span>
+{%- endmacro %}
+
+{% macro campo(nombre, etiqueta, valor='', tipo='text', req=false, ph='', clase='') -%}
+<label class="field {{ clase }}">
+  <span>{{ etiqueta }}{% if req %} <em>*</em>{% endif %}</span>
+  <input type="{{ tipo }}" name="{{ nombre }}" value="{{ valor if valor is not none else '' }}" {% if req %}required{% endif %} placeholder="{{ ph }}"{% if tipo == 'number' %} step="0.01" min="0"{% endif %}>
+</label>
+{%- endmacro %}
+
+{% macro area(nombre, etiqueta, valor='', filas=3, ph='', clase='') -%}
+<label class="field {{ clase }}">
+  <span>{{ etiqueta }}</span>
+  <textarea name="{{ nombre }}" rows="{{ filas }}" placeholder="{{ ph }}">{{ valor if valor is not none else '' }}</textarea>
+</label>
+{%- endmacro %}
+
+{% macro buscador_paciente(id_valor, nombre_valor, req=true) -%}
+<div class="field buscador" data-buscador>
+  <span>Paciente {% if req %}<em>*</em>{% endif %}</span>
+  <input type="hidden" name="paciente_id" value="{{ id_valor or '' }}" data-id>
+  <input type="text" value="{{ nombre_valor or '' }}" placeholder="Escribe nombre, DPI o teléfono…" autocomplete="off" data-q {% if req %}required{% endif %}>
+  <div class="sugerencias" data-sug></div>
+</div>
+{%- endmacro %}

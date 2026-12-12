@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Registrar pago{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('pacientes.ficha', pid=p.id, tab='pagos') }}">← {{ p.nombres }} {{ p.apellidos }}</a></p>
+    <h1>Registrar pago</h1>
+  </div>
+  <div class="ph-saldo {{ 'debe' if cuenta.saldo > 0 }}"><small>Saldo actual</small><strong>{{ cuenta.saldo | q }}</strong></div>
+</header>
+<form method="post" class="card narrow">
+  {{ csrf() }}
+  <label class="field"><span>Aplicar a</span>
+    <select name="presupuesto_id" id="sel-pres">
+      <option value="" data-saldo="{{ cuenta.saldo }}">Abono general a la cuenta</option>
+      {% for x in presupuestos %}<option value="{{ x.id }}" data-saldo="{{ x.saldo }}" {{ 'selected' if x.id == pre_sel }}>P-{{ '%04d' % x.id }} ({{ x.fecha | fecha }}) — pendiente {{ x.saldo | q }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="grid2">
+    <label class="field"><span>Monto Q <em>*</em></span><input type="number" name="monto" id="inp-monto" step="0.01" min="0.01" required autofocus></label>
+    <label class="field"><span>Fecha</span><input type="date" name="fecha" value="{{ hoy.isoformat() }}"></label>
+  </div>
+  <p class="small"><a href="#" id="pagar-todo">Usar el saldo pendiente</a></p>
+  <div class="metodos">
+    {% for k, n in METODOS.items() %}
+    <label class="radio-card"><input type="radio" name="metodo" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ n }}</span></label>
+    {% endfor %}
+  </div>
+  <label class="field"><span>Referencia</span><input name="referencia" placeholder="No. de boleta, voucher, autorización…"></label>
+  <label class="field"><span>Notas</span><input name="notas"></label>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('pacientes.ficha', pid=p.id, tab='pagos') }}">Cancelar</a>
+    <button class="btn">Guardar</button>
+    <button class="btn primary" name="imprimir" value="1">Guardar e imprimir recibo</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('pagar-todo').addEventListener('click', (e) => {
+    e.preventDefault();
+    const s = parseFloat(document.getElementById('sel-pres').selectedOptions[0].dataset.saldo || '0');
+    if (s > 0) document.getElementById('inp-monto').value = s.toFixed(2);
+  });
+</script>
+{% endblock %}

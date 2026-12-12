@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado_cita, csrf %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Hola, {{ g.user.nombre }}</h1>
+    <p class="muted cap">{{ hoy | fecha_larga }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('pacientes.form') }}">+ Paciente</a>
+    <a class="btn primary" href="{{ url_for('agenda.cita') }}">+ Nueva cita</a>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="stat"><small>Citas hoy</small><strong>{{ citas | length }}</strong></div>
+  {% if g.user.rol in ('admin', 'recepcion', 'asistente') %}
+  <div class="stat"><small>Ingresos hoy</small><strong>{{ ingresos_hoy | q }}</strong></div>
+  <div class="stat"><small>Ingresos del mes</small><strong>{{ ingresos_mes | q }}</strong></div>
+  {% endif %}
+  <div class="stat"><small>Pacientes activos</small><strong>{{ pacientes_total }}</strong></div>
+</section>
+
+<div class="cols">
+  <section class="card grow">
+    <div class="card-head"><h2>Citas de hoy</h2><a href="{{ url_for('agenda.ver', vista='dia') }}">Ver agenda →</a></div>
+    {% if citas %}
+    <ul class="timeline">
+      {% for c in citas %}
+      <li style="--c: {{ c.color }}">
+        <div class="t-hora">{{ c.inicio | hora }}<small>{{ c.fin | hora }}</small></div>
+        <div class="t-body">
+          <a href="{{ url_for('pacientes.ficha', pid=c.paciente_id) }}"><strong>{{ c.nombres }} {{ c.apellidos }}</strong></a>
+          <div class="muted small">{{ c.motivo or 'Sin motivo indicado' }} · {{ c.doctor }}{% if c.telefono %} · ☎ {{ c.telefono }}{% endif %}</div>
+        </div>
+        <div class="t-acc">
+          {{ estado_cita(c.estado) }}
+          {% if c.estado in ('programada', 'confirmada') %}
+          <form method="post" action="{{ url_for('agenda.cambiar_estado', cid=c.id) }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="volver" value="{{ url_for('inicio.index') }}">
+            {% if c.estado == 'programada' %}<button name="estado" value="confirmada" class="btn xs">Confirmar</button>{% endif %}
+            <button name="estado" value="atendida" class="btn xs primary">Atendida</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No hay citas para hoy.</p>
+    {% endif %}
+  </section>
+
+  <div class="side-col">
+    {% if g.user.rol in ('admin', 'recepcion', 'asistente') %}
+    <section class="card">
+      <div class="card-head"><h2>Saldos pendientes</h2>{% if g.user.rol == 'admin' %}<a href="{{ url_for('reportes.index') }}#saldos">Ver todos →</a>{% endif %}</div>
+      {% if saldos %}
+      <table class="tbl compact">
+        {% for s in saldos %}
+        <tr><td><a href="{{ url_for('pacientes.ficha', pid=s.id, tab='pagos') }}">{{ s.nombres }} {{ s.apellidos }}</a></td>
+            <td class="num warn">{{ s.saldo | q }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="empty">Nadie debe nada. 🎉</p>{% endif %}
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card-head"><h2>Insumos por agotarse</h2><a href="{{ url_for('inventario.lista', bajo=1) }}">Ver →</a></div>
+      {% if bajo_stock %}
+      <table class="tbl compact">
+        {% for i in bajo_stock %}
+        <tr><td><a href="{{ url_for('inventario.detalle', iid=i.id) }}">{{ i.nombre }}</a></td>
+            <td class="num {{ 'danger' if i.stock <= 0 else 'warn' }}">{{ '%g' % i.stock }} {{ i.unidad }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="empty">Todo el inventario está en orden.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

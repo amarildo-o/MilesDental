@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import buscador_paciente, csrf, estado_cita %}
+{% block title %}{{ 'Editar cita' if c else 'Nueva cita' }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ 'Editar cita' if c else 'Nueva cita' }}</h1>
+  {% if c %}<div>{{ estado_cita(c.estado) }}</div>{% endif %}
+</header>
+<div class="cols">
+<form method="post" class="card grow">
+  {{ csrf() }}
+  {{ buscador_paciente(v.paciente_id, v.paciente) }}
+  <p class="small muted">¿Paciente nuevo? <a href="{{ url_for('pacientes.form') }}" target="_blank">Regístralo aquí</a> y luego búscalo.</p>
+  <div class="grid2">
+    <label class="field"><span>Doctor(a) <em>*</em></span>
+      <select name="doctor_id" required>
+        <option value=""></option>
+        {% for d in doctores %}<option value="{{ d.id }}" {{ 'selected' if d.id == v.doctor_id }}>{{ d.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Estado</span>
+      <select name="estado">{% for k, n in ESTADOS.items() %}<option value="{{ k }}" {{ 'selected' if k == v.estado }}>{{ n }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <div class="grid3">
+    <label class="field"><span>Fecha <em>*</em></span><input type="date" name="fecha" value="{{ v.fecha }}" required></label>
+    <label class="field"><span>Hora <em>*</em></span><input type="time" name="hora" value="{{ v.hora }}" required step="300"></label>
+    <label class="field"><span>Duración</span>
+      <select name="duracion">
+        {% for m in [15, 20, 30, 45, 60, 90, 120, 180] %}<option value="{{ m }}" {{ 'selected' if m == v.duracion }}>{{ m }} min</option>{% endfor %}
+        {% if v.duracion not in [15, 20, 30, 45, 60, 90, 120, 180] %}<option value="{{ v.duracion }}" selected>{{ v.duracion }} min</option>{% endif %}
+      </select>
+    </label>
+  </div>
+  <label class="field"><span>Motivo</span>
+    <input name="motivo" value="{{ v.motivo }}" list="motivos" placeholder="Limpieza, evaluación, control…">
+    <datalist id="motivos">
+      {% for m in ['Evaluación', 'Limpieza', 'Control', 'Resina', 'Extracción', 'Endodoncia', 'Urgencia', 'Control de ortodoncia', 'Blanqueamiento', 'Prótesis'] %}<option value="{{ m }}">{% endfor %}
+    </datalist>
+  </label>
+  <label class="field"><span>Notas</span><textarea name="notas" rows="2">{{ v.notas }}</textarea></label>
+  <label class="check small"><input type="checkbox" name="forzar" value="1"> Guardar de todas formas aunque se cruce con otra cita</label>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('agenda.ver', fecha=v.fecha) }}">Cancelar</a>
+    <button class="btn primary">Guardar cita</button>
+  </div>
+</form>
+{% if c %}
+<aside class="card side-col">
+  <h2>Acciones rápidas</h2>
+  <form method="post" action="{{ url_for('agenda.cambiar_estado', cid=c.id) }}" class="stack">
+    {{ csrf() }}<input type="hidden" name="volver" value="{{ url_for('agenda.ver', fecha=c.inicio[:10]) }}">
+    <button name="estado" value="confirmada" class="btn block">✓ Confirmada</button>
+    <button name="estado" value="atendida" class="btn block primary">Atendida</button>
+    <button name="estado" value="no_asistio" class="btn block">No asistió</button>
+    <button name="estado" value="cancelada" class="btn block">Cancelar cita</button>
+  </form>
+  <p><a href="{{ url_for('pacientes.ficha', pid=c.paciente_id) }}">Abrir ficha del paciente →</a></p>
+  <form method="post" action="{{ url_for('agenda.eliminar', cid=c.id) }}" data-confirm="¿Eliminar la cita definitivamente? (Si solo no vendrá, mejor márcala como cancelada.)">
+    {{ csrf() }}<button class="btn ghost danger-text small">Eliminar cita</button>
+  </form>
+</aside>
+{% endif %}
+</div>
+{% endblock %}

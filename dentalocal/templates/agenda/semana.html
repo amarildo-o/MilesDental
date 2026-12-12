@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Agenda{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Agenda</h1>
+  <div class="head-actions">
+    <a class="btn primary" href="{{ url_for('agenda.cita', doctor=doctor_id, fecha=ref.isoformat()) }}">+ Nueva cita</a>
+  </div>
+</header>
+
+<form class="agenda-bar" method="get">
+  <input type="hidden" name="vista" value="{{ vista }}">
+  <div class="seg">
+    <a class="btn" href="{{ url_for('agenda.ver', vista=vista, fecha=anterior.isoformat(), doctor=doctor_id) }}" title="Anterior">‹</a>
+    <a class="btn" href="{{ url_for('agenda.ver', vista=vista, doctor=doctor_id) }}">Hoy</a>
+    <a class="btn" href="{{ url_for('agenda.ver', vista=vista, fecha=siguiente.isoformat(), doctor=doctor_id) }}" title="Siguiente">›</a>
+  </div>
+  <input type="date" name="fecha" value="{{ ref.isoformat() }}" onchange="this.form.submit()">
+  <strong class="agenda-rango cap">
+    {% if vista == 'dia' %}{{ ref | fecha_larga }}{% else %}{{ dias[0] | fecha }} – {{ dias[-1] | fecha }}{% endif %}
+  </strong>
+  <select name="doctor" onchange="this.form.submit()">
+    <option value="">Todos los doctores</option>
+    {% for d in doctores %}<option value="{{ d.id }}" {{ 'selected' if d.id == doctor_id }}>{{ d.nombre }}</option>{% endfor %}
+  </select>
+  <div class="seg">
+    <a class="btn {{ 'on' if vista == 'dia' }}" href="{{ url_for('agenda.ver', vista='dia', fecha=ref.isoformat(), doctor=doctor_id) }}">Día</a>
+    <a class="btn {{ 'on' if vista != 'dia' }}" href="{{ url_for('agenda.ver', vista='semana', fecha=ref.isoformat(), doctor=doctor_id) }}">Semana</a>
+  </div>
+</form>
+
+<div class="agenda card flush" style="--px: {{ px_min }}px">
+  <div class="ag-head" style="grid-template-columns: 64px repeat({{ dias|length }}, 1fr)">
+    <div></div>
+    {% for d in dias %}
+    <a class="ag-dia {{ 'hoy' if d == hoy }}" href="{{ url_for('agenda.ver', vista='dia', fecha=d.isoformat(), doctor=doctor_id) }}">
+      <small>{{ DIAS_CORTOS[d.weekday()] }}</small><span>{{ d.day }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="ag-body" style="grid-template-columns: 64px repeat({{ dias|length }}, 1fr); height: {{ alto_total }}px">
+    <div class="ag-horas">
+      {% for s in slots %}<div style="height: {{ paso * px_min }}px">{{ s if s.endswith(':00') else '' }}</div>{% endfor %}
+    </div>
+    {% for d in dias %}
+    <div class="ag-col {{ 'hoy' if d == hoy }}">
+      {% for s in slots %}
+      <a class="ag-slot {{ 'full' if s.endswith(':00') }}" style="height: {{ paso * px_min }}px"
+         href="{{ url_for('agenda.cita', fecha=d.isoformat(), hora=s, doctor=doctor_id) }}" title="Agendar {{ s }}"></a>
+      {% endfor %}
+      {% for it in por_dia[d.isoformat()] %}{% set c = it.c %}
+      <a class="ag-cita est-{{ c.estado }}" href="{{ url_for('agenda.cita', cid=c.id, volver_doctor=doctor_id) }}"
+         style="top: {{ it.top }}px; height: {{ it.alto }}px; --c: {{ c.color }};
+                left: calc({{ it.col }} * 100% / {{ it.ncols }} + 2px); width: calc(100% / {{ it.ncols }} - 4px)"
+         title="{{ c.inicio|hora }}–{{ c.fin|hora }} {{ c.nombres }} {{ c.apellidos }} · {{ c.motivo or '' }} · {{ c.doctor }} · {{ ESTADOS[c.estado] }}">
+        <b>{{ c.inicio | hora }}</b> {{ c.nombres.split(' ')[0] }} {{ c.apellidos.split(' ')[0] }}
+        {% if it.alto > 40 %}<small>{{ c.motivo or '' }}{% if not doctor_id %} · {{ c.doctor }}{% endif %}</small>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="leyenda small muted">
+  <span><i class="sw est-programada"></i>Programada</span>
+  <span><i class="sw est-confirmada"></i>Confirmada</span>
+  <span><i class="sw est-atendida"></i>Atendida</span>
+  <span><i class="sw est-no_asistio"></i>No asistió</span>
+  <span>Haz clic en un espacio vacío para agendar.</span>
+  <a href="{{ url_for('agenda.ver', vista=vista, fecha=ref.isoformat(), doctor=doctor_id, canceladas=1) }}">Ver canceladas</a>
+</div>
+{% endblock %}

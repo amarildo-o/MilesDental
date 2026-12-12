@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Pacientes{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Pacientes</h1>
+  <a class="btn primary" href="{{ url_for('pacientes.form') }}">+ Nuevo paciente</a>
+</header>
+<form class="searchbar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, apellido, DPI o teléfono…" autofocus>
+  <button class="btn">Buscar</button>
+</form>
+<div class="card flush">
+  {% if pacientes %}
+  <table class="tbl hover">
+    <thead><tr><th>Paciente</th><th>Edad</th><th>Teléfono</th><th>DPI</th><th>Registrado</th></tr></thead>
+    <tbody>
+    {% for p in pacientes %}
+      <tr data-href="{{ url_for('pacientes.ficha', pid=p.id) }}">
+        <td><a href="{{ url_for('pacientes.ficha', pid=p.id) }}"><strong>{{ p.apellidos }}, {{ p.nombres }}</strong></a>
+          {% if p.alergias %}<span class="pill danger" title="Alergias: {{ p.alergias }}">⚠ Alergias</span>{% endif %}</td>
+        <td>{{ p.fecha_nacimiento | edad }}</td>
+        <td>{{ p.telefono or '' }}</td>
+        <td>{{ p.dpi or '' }}</td>
+        <td class="muted">{{ p.creado_en | fecha }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">{% if q %}No se encontraron pacientes con «{{ q }}».{% else %}Aún no hay pacientes. <a href="{{ url_for('pacientes.form') }}">Registra el primero</a>.{% endif %}</p>
+  {% endif %}
+</div>
+{% endblock %}

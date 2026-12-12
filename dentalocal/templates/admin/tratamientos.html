@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Tratamientos{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="cols">
+  <section class="card flush grow">
+    <div class="card-head pad"><h2>Catálogo de tratamientos</h2><span class="muted small">Edita el precio y presiona Enter</span></div>
+    <table class="tbl">
+      <thead><tr><th>Tratamiento</th><th class="num" style="width: 150px">Precio Q</th><th style="width: 110px">Estado</th><th style="width: 90px"></th></tr></thead>
+      <tbody>
+      {% for t in tratamientos %}
+      <tr class="{{ 'anulado' if not t.activo }}">
+        <td colspan="4" class="p0">
+          <form method="post" class="row-form">
+            {{ csrf() }}<input type="hidden" name="id" value="{{ t.id }}">
+            <input name="nombre" value="{{ t.nombre }}" class="cell-input">
+            <input type="number" name="precio" value="{{ '%.2f' % t.precio }}" step="0.01" min="0" class="cell-input num">
+            <select name="activo" class="cell-input"><option value="1" {{ 'selected' if t.activo }}>Activo</option><option value="0" {{ 'selected' if not t.activo }}>Inactivo</option></select>
+            <button class="btn xs">Guardar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card side-col">
+    <h2>Agregar tratamiento</h2>
+    <form method="post">
+      {{ csrf() }}
+      <label class="field"><span>Nombre</span><input name="nombre" required></label>
+      <label class="field"><span>Precio Q</span><input type="number" name="precio" step="0.01" min="0" required></label>
+      <button class="btn primary block">Agregar</button>
+    </form>
+    <p class="small muted mt">Los precios iniciales son solo de ejemplo: ajústalos a tu clínica.</p>
+  </section>
+</div>
+{% endblock %}

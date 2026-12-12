@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campo, csrf %}
+{% block title %}{{ 'Editar insumo' if i else 'Nuevo insumo' }}{% endblock %}
+{% block content %}
+{% set x = i or {} %}
+<header class="page-head"><h1>{{ 'Editar insumo' if i else 'Nuevo insumo' }}</h1></header>
+<form method="post" class="card narrow">
+  {{ csrf() }}
+  {{ campo('nombre', 'Nombre', x.nombre, req=true, ph='Lidocaína 2% con epinefrina') }}
+  <div class="grid2">
+    <label class="field"><span>Categoría</span>
+      <select name="categoria"><option value=""></option>{% for c in CATEGORIAS %}<option {{ 'selected' if c == x.categoria }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label class="field"><span>Unidad</span><input name="unidad" value="{{ x.unidad or 'unidad' }}" list="unidades">
+      <datalist id="unidades">{% for u in ['unidad', 'caja', 'cartucho', 'jeringa', 'paquete', 'frasco', 'par', 'rollo', 'ml', 'g'] %}<option value="{{ u }}">{% endfor %}</datalist>
+    </label>
+    {% if not i %}{{ campo('stock', 'Stock inicial', 0, tipo='number') }}{% endif %}
+    {{ campo('stock_minimo', 'Stock mínimo (alerta)', x.stock_minimo if i else 0, tipo='number') }}
+    {{ campo('costo_unitario', 'Costo unitario Q', x.costo_unitario if i else '', tipo='number') }}
+    {{ campo('proveedor', 'Proveedor', x.proveedor) }}
+  </div>
+  {% if i %}<p class="small muted">Para cambiar el stock usa «Registrar movimiento» en el detalle del insumo.</p>{% endif %}
+  <div class="actions">
+    <a class="btn" href="{{ url_for('inventario.detalle', iid=i.id) if i else url_for('inventario.lista') }}">Cancelar</a>
+    <button class="btn primary">Guardar</button>
+  </div>
+</form>
+{% endblock %}

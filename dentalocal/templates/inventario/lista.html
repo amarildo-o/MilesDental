@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Inventario{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Inventario</h1>
+  <a class="btn primary" href="{{ url_for('inventario.form') }}">+ Nuevo insumo</a>
+</header>
+<form class="searchbar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar insumo o proveedor…">
+  <select name="categoria" onchange="this.form.submit()">
+    <option value="">Todas las categorías</option>
+    {% for c in CATEGORIAS %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}
+  </select>
+  <label class="check small"><input type="checkbox" name="bajo" value="1" {{ 'checked' if request.args.bajo }} onchange="this.form.submit()"> Solo bajo mínimo</label>
+  <button class="btn">Filtrar</button>
+</form>
+<div class="card flush">
+  {% if items %}
+  <table class="tbl hover">
+    <thead><tr><th>Insumo</th><th>Categoría</th><th class="num">Stock</th><th class="num">Mínimo</th><th class="num">Costo unit.</th><th>Proveedor</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr data-href="{{ url_for('inventario.detalle', iid=i.id) }}">
+        <td><a href="{{ url_for('inventario.detalle', iid=i.id) }}"><strong>{{ i.nombre }}</strong></a></td>
+        <td>{{ i.categoria or '' }}</td>
+        <td class="num {{ 'danger' if i.stock <= 0 else ('warn' if i.stock <= i.stock_minimo) }}">{{ '%g' % i.stock }} <small>{{ i.unidad }}</small></td>
+        <td class="num muted">{{ '%g' % i.stock_minimo }}</td>
+        <td class="num">{{ i.costo_unitario | q }}</td>
+        <td class="muted">{{ i.proveedor or '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="4" class="right">Valor estimado del inventario</td><td class="num"><strong>{{ valor | q }}</strong></td><td></td></tr></tfoot>
+  </table>
+  {% else %}<p class="empty">No hay insumos{{ ' con ese filtro' if q or cat or request.args.bajo }}.</p>{% endif %}
+</div>
+{% endblock %}

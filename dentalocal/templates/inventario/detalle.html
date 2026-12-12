@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ i.nombre }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('inventario.lista') }}">← Inventario</a></p>
+    <h1>{{ i.nombre }}</h1>
+    <p class="muted">{{ i.categoria or 'Sin categoría' }}{% if i.proveedor %} · {{ i.proveedor }}{% endif %} · {{ i.costo_unitario | q }} por {{ i.unidad }}</p>
+  </div>
+  <div class="head-actions"><a class="btn" href="{{ url_for('inventario.form', iid=i.id) }}">Editar</a></div>
+</header>
+<section class="stats">
+  <div class="stat {{ 'bad' if i.stock <= i.stock_minimo }}"><small>Stock actual</small><strong>{{ '%g' % i.stock }} {{ i.unidad }}</strong></div>
+  <div class="stat"><small>Mínimo</small><strong>{{ '%g' % i.stock_minimo }}</strong></div>
+  <div class="stat"><small>Valor</small><strong>{{ (i.stock * i.costo_unitario) | q }}</strong></div>
+</section>
+<div class="cols">
+  <section class="card side-col">
+    <h2>Registrar movimiento</h2>
+    <form method="post">
+      {{ csrf() }}
+      <div class="metodos">
+        <label class="radio-card"><input type="radio" name="tipo" value="entrada" checked><span>Entrada<small>compra</small></span></label>
+        <label class="radio-card"><input type="radio" name="tipo" value="salida"><span>Salida<small>uso</small></span></label>
+        <label class="radio-card"><input type="radio" name="tipo" value="ajuste"><span>Ajuste<small>conteo real</small></span></label>
+      </div>
+      <label class="field"><span>Cantidad</span><input type="number" name="cantidad" step="any" min="0" required></label>
+      <label class="field"><span>Notas</span><input name="notas" placeholder="Factura, paciente, motivo…"></label>
+      <button class="btn primary block">Registrar</button>
+    </form>
+  </section>
+  <section class="card flush grow">
+    <div class="card-head pad"><h2>Movimientos</h2></div>
+    {% if movs %}
+    <table class="tbl">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Cantidad</th><th>Notas</th><th>Usuario</th></tr></thead>
+      <tbody>
+      {% for m in movs %}
+      <tr><td>{{ m.fecha | fecha }} <span class="muted small">{{ m.fecha | hora }}</span></td>
+        <td><span class="pill mov-{{ m.tipo }}">{{ m.tipo | capitalize }}</span></td>
+        <td class="num">{{ '+' if m.tipo == 'entrada' or (m.tipo == 'ajuste' and m.cantidad > 0) else ('−' if m.tipo == 'salida' else '') }}{{ '%g' % (m.cantidad | abs) }}</td>
+        <td class="muted">{{ m.notas or '' }}</td><td class="muted">{{ m.usuario or '' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">Sin movimientos.</p>{% endif %}
+  </section>
+</div>
+{% if g.user.rol == 'admin' %}
+<form method="post" action="{{ url_for('inventario.archivar', iid=i.id) }}" data-confirm="¿Archivar este insumo?">{{ csrf() }}<button class="btn ghost danger-text small">Archivar insumo</button></form>
+{% endif %}
+{% endblock %}

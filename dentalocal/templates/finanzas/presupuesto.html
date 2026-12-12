@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado_pres, csrf %}
+{% block title %}Presupuesto P-{{ '%04d' % pr.id }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumb"><a href="{{ url_for('pacientes.ficha', pid=pr.paciente_id, tab='presupuestos') }}">← {{ pr.nombres }} {{ pr.apellidos }}</a></p>
+    <h1>Presupuesto P-{{ '%04d' % pr.id }} {{ estado_pres(pr.estado) }}</h1>
+    <p class="muted">{{ pr.fecha | fecha }} · {{ pr.doctor or 'Sin doctor asignado' }}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('finanzas.imprimir_presupuesto', prid=pr.id) }}" target="_blank">Imprimir</a>
+    {% if pr.estado in ('aprobado', 'completado') %}
+    <a class="btn primary" href="{{ url_for('finanzas.nuevo_pago', pid=pr.paciente_id, presupuesto=pr.id) }}">Registrar pago</a>
+    {% endif %}
+  </div>
+</header>
+
+<div class="cols">
+  <section class="card flush grow">
+    <table class="tbl">
+      <thead><tr><th style="width: 34px" title="Realizado">✓</th><th>Tratamiento</th><th>Pieza</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody>
+      {% for i in items %}
+        <tr class="{{ 'hecho' if i.realizado }}">
+          <td>
+            <form method="post" class="inline">{{ csrf() }}<input type="hidden" name="accion" value="realizado"><input type="hidden" name="item_id" value="{{ i.id }}">
+              <button class="checkbox-btn {{ 'on' if i.realizado }}" title="{{ 'Realizado el ' ~ (i.realizado_en | fecha) if i.realizado else 'Marcar como realizado' }}" {{ 'disabled' if pr.estado in ('borrador', 'rechazado') }}>{{ '✓' if i.realizado else '' }}</button>
+            </form>
+          </td>
+          <td>{{ i.descripcion }}{% if i.realizado %}<div class="muted small">Realizado {{ i.realizado_en | fecha }}</div>{% endif %}</td>
+          <td>{{ i.diente or '' }}</td>
+          <td class="num">{{ i.cantidad }}</td>
+          <td class="num">{{ i.precio_unitario | q }}</td>
+          <td class="num">{{ i.descuento | q if i.descuento else '' }}</td>
+          <td class="num"><strong>{{ i.total | q }}</strong></td>
+          <td>{% if not i.realizado %}
+            <form method="post" class="inline">{{ csrf() }}<input type="hidden" name="accion" value="quitar"><input type="hidden" name="item_id" value="{{ i.id }}"><button class="linklike danger-text" title="Quitar">✕</button></form>
+          {% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">Agrega tratamientos con el formulario de abajo.</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="6" class="right">Total</td><td class="num"><strong>{{ total | q }}</strong></td><td></td></tr>
+        <tr><td colspan="6" class="right">Pagado</td><td class="num">{{ pagado | q }}</td><td></td></tr>
+        <tr class="big"><td colspan="6" class="right">Pendiente</td><td class="num">{{ (total - pagado) | q }}</td><td></td></tr>
+      </tfoot>
+    </table>
+
+    <form method="post" class="add-item" id="add-item">
+      {{ csrf() }}<input type="hidden" name="accion" value="agregar">
+      <label class="field grow2"><span>Tratamiento</span>
+        <select name="tratamiento_id" id="sel-trat">
+          <option value="">— Otro (escribir) —</option>
+          {% for t in tratamientos %}<option value="{{ t.id }}" data-precio="{{ t.precio }}">{{ t.nombre }} — {{ t.precio | q }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field grow2"><span>Descripción</span><input name="descripcion" id="inp-desc" placeholder="(se usa el nombre del tratamiento)"></label>
+      <label class="field"><span>Pieza</span><input name="diente" placeholder="36"></label>
+      <label class="field"><span>Cant.</span><input type="number" name="cantidad" value="1" min="1" step="1"></label>
+      <label class="field"><span>Precio Q</span><input type="number" name="precio_unitario" id="inp-precio" step="0.01" min="0"></label>
+      <label class="field"><span>Desc. Q</span><input type="number" name="descuento" value="0" step="0.01" min="0"></label>
+      <button class="btn primary">Agregar</button>
+    </form>
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <h2>Estado</h2>
+      <form method="post" class="stack">
+        {{ csrf() }}<input type="hidden" name="accion" value="estado">
+        {% if pr.estado == 'borrador' %}
+          <p class="small muted">Cuando el paciente acepte, apruébalo: el monto pasa a su cuenta por cobrar.</p>
+          <button name="estado" value="aprobado" class="btn primary block">Aprobar presupuesto</button>
+          <button name="estado" value="rechazado" class="btn block">Paciente no aceptó</button>
+        {% elif pr.estado == 'aprobado' %}
+          <p class="small muted">Marca cada tratamiento con ✓ al realizarlo.</p>
+          <button name="estado" value="completado" class="btn block">Marcar completado</button>
+          <button name="estado" value="borrador" class="btn ghost block small">Volver a borrador</button>
+        {% else %}
+          <button name="estado" value="aprobado" class="btn block">Reabrir (aprobado)</button>
+          <button name="estado" value="borrador" class="btn ghost block small">Volver a borrador</button>
+        {% endif %}
+      </form>
+    </section>
+    <section class="card">
+      <h2>Notas</h2>
+      <form method="post">{{ csrf() }}<input type="hidden" name="accion" value="notas">
+        <textarea name="notas" rows="3" placeholder="Condiciones, forma de pago, observaciones…">{{ pr.notas or '' }}</textarea>
+        <div class="actions"><button class="btn small">Guardar notas</button></div>
+      </form>
+    </section>
+    {% if pagos %}
+    <section class="card">
+      <h2>Pagos aplicados</h2>
+      <table class="tbl compact">
+        {% for pg in pagos %}<tr class="{{ 'anulado' if pg.anulado }}"><td>{{ pg.fecha | fecha }}</td><td>{{ METODOS[pg.metodo] }}</td><td class="num">{{ pg.monto | q }}</td></tr>{% endfor %}
+      </table>
+    </section>
+    {% endif %}
+    {% if g.user.rol in ('admin', 'doctor') %}
+    <form method="post" action="{{ url_for('finanzas.eliminar_presupuesto', prid=pr.id) }}" data-confirm="¿Eliminar este presupuesto?">
+      {{ csrf() }}<button class="btn ghost danger-text small">Eliminar presupuesto</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const sel = document.getElementById('sel-trat'), precio = document.getElementById('inp-precio');
+  sel.addEventListener('change', () => {
+    const op = sel.selectedOptions[0];
+    precio.value = op.dataset.precio || '';
+  });
+</script>
+{% endblock %}

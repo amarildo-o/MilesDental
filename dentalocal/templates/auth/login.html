@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <img class="auth-logo" src="{{ url_for('static', filename='img/diente.svg') }}" alt="">
+  <h1>{{ cfg.clinica_nombre }}</h1>
+  <p class="muted">Ingresa con tu usuario</p>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Usuario</span><input name="usuario" autofocus required autocomplete="username"></label>
+    <label class="field"><span>Contraseña</span><input type="password" name="clave" required autocomplete="current-password"></label>
+    <button class="btn primary block">Entrar</button>
+  </form>
+</div>
+{% endblock %}

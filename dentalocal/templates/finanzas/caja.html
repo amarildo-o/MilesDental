@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Caja del día{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Caja del día</h1>
+  <form method="get" class="inline"><input type="date" name="fecha" value="{{ fecha }}" onchange="this.form.submit()"></form>
+</header>
+<p class="muted cap">{{ fecha | fecha_larga }}</p>
+
+<section class="stats">
+  {% for k, n in METODOS.items() if por_metodo.get(k) %}
+  <div class="stat"><small>{{ n }}</small><strong>{{ por_metodo[k] | q }}</strong></div>
+  {% endfor %}
+  <div class="stat ok"><small>Total ingresos</small><strong>{{ total_ing | q }}</strong></div>
+  <div class="stat bad"><small>Gastos</small><strong>{{ total_gas | q }}</strong></div>
+  <div class="stat"><small>Neto</small><strong>{{ (total_ing - total_gas) | q }}</strong></div>
+</section>
+
+<div class="cols">
+  <section class="card flush grow">
+    <div class="card-head pad"><h2>Pagos recibidos</h2></div>
+    {% if pagos %}
+    <table class="tbl">
+      <thead><tr><th>Recibo</th><th>Paciente</th><th>Método</th><th>Registró</th><th class="num">Monto</th></tr></thead>
+      <tbody>
+      {% for pg in pagos %}
+      <tr class="{{ 'anulado' if pg.anulado }}">
+        <td><a href="{{ url_for('finanzas.recibo', pago_id=pg.id) }}" target="_blank">R-{{ '%05d' % pg.id }}</a></td>
+        <td><a href="{{ url_for('pacientes.ficha', pid=pg.paciente_id, tab='pagos') }}">{{ pg.nombres }} {{ pg.apellidos }}</a></td>
+        <td>{{ METODOS[pg.metodo] }}</td><td class="muted">{{ pg.usuario or '' }}</td>
+        <td class="num">{{ pg.monto | q }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No hay pagos este día.</p>{% endif %}
+  </section>
+
+  <section class="card side-col">
+    <h2>Gastos</h2>
+    {% if gastos %}
+    <table class="tbl compact">
+      {% for gx in gastos %}
+      <tr><td>{{ gx.categoria }}<div class="muted small">{{ gx.descripcion or '' }}</div></td><td class="num">{{ gx.monto | q }}</td>
+        <td>{% if g.user.rol == 'admin' %}<form method="post" action="{{ url_for('finanzas.eliminar_gasto', gid=gx.id) }}" class="inline" data-confirm="¿Eliminar este gasto?">{{ csrf() }}<button class="linklike danger-text">✕</button></form>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <form method="post" action="{{ url_for('finanzas.nuevo_gasto') }}" class="mt">
+      {{ csrf() }}<input type="hidden" name="fecha" value="{{ fecha }}">
+      <label class="field"><span>Categoría</span><select name="categoria">{% for c in CATEGORIAS %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Descripción</span><input name="descripcion"></label>
+      <label class="field"><span>Monto Q</span><input type="number" name="monto" step="0.01" min="0.01" required></label>
+      <button class="btn block">+ Registrar gasto</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

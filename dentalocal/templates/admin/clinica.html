@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Clínica{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form method="post" class="card narrow">
+  {{ csrf() }}
+  <h2>Datos de la clínica</h2>
+  <p class="small muted">Aparecen en recibos, presupuestos y fichas impresas.</p>
+  <label class="field"><span>Nombre</span><input name="clinica_nombre" value="{{ cfg.clinica_nombre }}"></label>
+  <label class="field"><span>Dirección</span><input name="clinica_direccion" value="{{ cfg.clinica_direccion }}"></label>
+  <div class="grid2">
+    <label class="field"><span>Teléfono</span><input name="clinica_telefono" value="{{ cfg.clinica_telefono }}"></label>
+    <label class="field"><span>NIT</span><input name="clinica_nit" value="{{ cfg.clinica_nit }}"></label>
+  </div>
+  <h2 class="mt">Horario de la agenda</h2>
+  <div class="grid3">
+    <label class="field"><span>Abre</span><input type="time" name="agenda_inicio" value="{{ cfg.agenda_inicio }}"></label>
+    <label class="field"><span>Cierra</span><input type="time" name="agenda_fin" value="{{ cfg.agenda_fin }}"></label>
+    <label class="field"><span>Intervalo</span>
+      <select name="agenda_intervalo">{% for m in ['15', '20', '30', '60'] %}<option value="{{ m }}" {{ 'selected' if m == cfg.agenda_intervalo }}>{{ m }} min</option>{% endfor %}</select>
+    </label>
+  </div>
+  <div class="actions"><button class="btn primary">Guardar</button></div>
+</form>
+{% endblock %}

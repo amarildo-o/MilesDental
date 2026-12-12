@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Reportes</h1>
+  <form method="get" class="inline rango">
+    <label>Desde <input type="date" name="desde" value="{{ desde }}"></label>
+    <label>Hasta <input type="date" name="hasta" value="{{ hasta }}"></label>
+    <button class="btn">Ver</button>
+  </form>
+</header>
+
+<section class="stats">
+  <div class="stat ok"><small>Ingresos</small><strong>{{ ingresos | q }}</strong></div>
+  <div class="stat bad"><small>Gastos</small><strong>{{ gastos | q }}</strong></div>
+  <div class="stat"><small>Utilidad</small><strong>{{ (ingresos - gastos) | q }}</strong></div>
+  <div class="stat"><small>Pacientes nuevos</small><strong>{{ nuevos }}</strong></div>
+  <div class="stat"><small>Citas atendidas</small><strong>{{ citas.get('atendida', 0) }}</strong></div>
+  <div class="stat"><small>Inasistencias</small><strong>{{ citas.get('no_asistio', 0) }}</strong></div>
+</section>
+
+<div class="grid-rep">
+  <section class="card">
+    <h2>Ingresos por mes</h2>
+    {% if por_mes %}
+    <div class="barras">
+      {% for m in por_mes %}
+      <div class="barra"><span class="lbl">{{ m.mes }}</span><span class="bar" style="width: {{ (m.total / max_mes * 100) | round(1) }}%"></span><span class="val">{{ m.total | q }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty">Sin ingresos en el período.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Ingresos por forma de pago</h2>
+    <table class="tbl compact">{% for m in por_metodo %}<tr><td>{{ m.metodo | capitalize }}</td><td class="muted">{{ m.n }} pagos</td><td class="num">{{ m.total | q }}</td></tr>{% else %}<tr><td class="empty">Sin datos.</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Tratamientos realizados</h2>
+    <table class="tbl compact">{% for t in tratamientos %}<tr><td>{{ t.descripcion }}</td><td class="num muted">{{ t.n }}</td><td class="num">{{ t.total | q }}</td></tr>{% else %}<tr><td class="empty">Sin tratamientos marcados como realizados.</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Producción por doctor</h2>
+    <table class="tbl compact">{% for d in por_doctor %}<tr><td>{{ d.doctor }}</td><td class="num muted">{{ d.n }} trat.</td><td class="num">{{ d.total | q }}</td></tr>{% else %}<tr><td class="empty">Sin datos.</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Gastos por categoría</h2>
+    <table class="tbl compact">{% for gx in gastos_cat %}<tr><td>{{ gx.categoria }}</td><td class="num">{{ gx.total | q }}</td></tr>{% else %}<tr><td class="empty">Sin gastos.</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Exportar a Excel (CSV)</h2>
+    <ul class="plain">
+      <li><a href="{{ url_for('reportes.exportar', que='pagos', desde=desde, hasta=hasta) }}">Pagos del período</a></li>
+      <li><a href="{{ url_for('reportes.exportar', que='gastos', desde=desde, hasta=hasta) }}">Gastos del período</a></li>
+      <li><a href="{{ url_for('reportes.exportar', que='saldos') }}">Saldos pendientes</a></li>
+      <li><a href="{{ url_for('reportes.exportar', que='pacientes') }}">Lista de pacientes</a></li>
+    </ul>
+  </section>
+</div>
+
+<section class="card flush" id="saldos">
+  <div class="card-head pad"><h2>Cuentas por cobrar</h2><strong>{{ total_saldos | q }}</strong></div>
+  {% if saldos %}
+  <table class="tbl hover">
+    <thead><tr><th>Paciente</th><th>Teléfono</th><th class="num">Tratamientos</th><th class="num">Pagado</th><th class="num">Saldo</th></tr></thead>
+    <tbody>
+    {% for s in saldos %}
+    <tr data-href="{{ url_for('pacientes.ficha', pid=s.id, tab='pagos') }}"><td><a href="{{ url_for('pacientes.ficha', pid=s.id, tab='pagos') }}">{{ s.apellidos }}, {{ s.nombres }}</a></td>
+      <td>{{ s.telefono or '' }}</td><td class="num">{{ s.cargos | q }}</td><td class="num">{{ s.pagos | q }}</td><td class="num warn"><strong>{{ s.saldo | q }}</strong></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No hay saldos pendientes.</p>{% endif %}
+</section>
+{% endblock %}
