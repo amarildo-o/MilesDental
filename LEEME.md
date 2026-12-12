@@ -151,3 +151,17 @@ Variables: `DENTALOCAL_DATOS` cambia la carpeta de datos (por defecto `./datos`)
 **Ideas para seguir:** subir radiografías y fotos por paciente, recordatorios por WhatsApp (requiere internet), consentimientos informados con firma, facturación electrónica FEL, empaquetar como .exe con PyInstaller, o HTTPS en la red local.
 
 **Privacidad:** son datos de salud. Usa contraseñas propias para cada persona, no compartas usuarios, y protege la computadora servidor con contraseña de Windows y cifrado de disco (BitLocker) si es posible.
+
+## Exportar la agenda al calendario del doctor
+
+En **Agenda**, pulsa **Exportar a calendario (.ics)**. Se descarga un archivo `agenda_<doctor>.ics` con las citas desde 30 días atrás hasta 365 días adelante (los doctores solo pueden exportar su propia agenda).
+
+Para importarlo:
+
+- **Google Calendar:** en la computadora, Configuración → Importar y exportar → selecciona el archivo y el calendario destino.
+- **Outlook:** Archivo → Abrir y exportar → Importar/Exportar → Importar un archivo iCalendar (.ics).
+- **Apple Calendar:** Archivo → Importar → elige el archivo.
+
+Las citas se importan con hora local y el nombre del paciente en el título. Si vuelves a importar el archivo después de cambiar citas, el calendario actualiza las existentes en lugar de duplicarlas. Las citas canceladas aparecen marcadas como «CANCELADA».
+
+> Privacidad: el archivo incluye nombres de pacientes y motivos de consulta. Si lo subes a un calendario en la nube, esos datos quedan en el servicio del calendario; comparte solo con el doctor correspondiente.

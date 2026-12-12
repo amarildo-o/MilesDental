@@ -4,6 +4,7 @@
 <header class="page-head">
   <h1>Agenda</h1>
   <div class="head-actions">
+    <a class="btn" href="{{ url_for('agenda.exportar_ics', doctor=doctor_id) }}" title="Descarga un archivo para importar en Google Calendar, Outlook o Apple Calendar">Exportar a calendario (.ics)</a>
     <a class="btn primary" href="{{ url_for('agenda.cita', doctor=doctor_id, fecha=ref.isoformat()) }}">+ Nueva cita</a>
   </div>
 </header>

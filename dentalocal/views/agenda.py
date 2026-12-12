@@ -1,9 +1,10 @@
 """Agenda de citas: vista semanal/diaria por doctor, alta, edición y cambio de estado."""
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, flash, g, redirect, render_template, request, url_for
 
-from ..db import get_config, get_db
+from ..db import get_config, get_db, normalizar
+from ..ics import construir_ics
 from .util import form_int, form_str, obtener_o_404, requerido
 
 bp = Blueprint("agenda", __name__, url_prefix="/agenda")
@@ -124,6 +125,46 @@ def _choque(db, doctor_id, inicio, fin, excluir=0):
            AND c.inicio < ? AND c.fin > ?""",
         (doctor_id, excluir, fin, inicio),
     ).fetchone()
+
+
+@bp.route("/exportar.ics")
+def exportar_ics():
+    """Descarga la agenda como archivo .ics para importarla al calendario del doctor.
+    Un doctor solo puede exportar su propia agenda."""
+    db = get_db()
+    doctor_id = request.args.get("doctor", type=int)
+    if g.user["rol"] == "doctor":
+        doctor_id = g.user["id"]
+    hoy = date.today()
+    try:
+        desde = datetime.strptime(request.args.get("desde", ""), "%Y-%m-%d").date()
+    except ValueError:
+        desde = hoy - timedelta(days=30)
+    try:
+        hasta = datetime.strptime(request.args.get("hasta", ""), "%Y-%m-%d").date()
+    except ValueError:
+        hasta = hoy + timedelta(days=365)
+    if hasta < desde:
+        flash("El rango de fechas para exportar no es válido.", "error")
+        return redirect(url_for("agenda.ver"))
+
+    sql = """SELECT c.id, c.inicio, c.fin, c.motivo, c.estado, p.nombres, p.apellidos, u.nombre AS doctor
+             FROM citas c JOIN pacientes p ON p.id = c.paciente_id JOIN usuarios u ON u.id = c.doctor_id
+             WHERE c.inicio >= ? AND c.inicio < ?"""
+    params = [desde.isoformat(), (hasta + timedelta(days=1)).isoformat()]
+    if doctor_id:
+        doc = obtener_o_404(db, "SELECT id, nombre FROM usuarios WHERE id = ?", (doctor_id,))
+        sql += " AND c.doctor_id = ?"
+        params.append(doctor_id)
+        nombre_cal = f"Agenda {doc['nombre']}"
+        slug = normalizar(doc["nombre"]).replace(" ", "_")
+    else:
+        nombre_cal, slug = "Agenda clínica", "todos"
+    filas = db.execute(sql + " ORDER BY c.inicio", params).fetchall()
+    clinica = get_config().get("clinica_nombre", "")
+    cuerpo = construir_ics(filas, nombre_cal, clinica)
+    return Response(cuerpo, mimetype="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="agenda_{slug}.ics"'})
 
 
 @bp.route("/cita/nueva", methods=["GET", "POST"])

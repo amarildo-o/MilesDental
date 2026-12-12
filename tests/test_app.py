@@ -260,3 +260,38 @@ def test_eliminar_usuario_sin_registros_y_con_registros(app, client):
     r = post(client, "/admin/usuarios/3/eliminar", {}, desde="/admin/usuarios/3")
     assert r.status_code == 302
     assert client.get("/admin/usuarios/3").status_code == 200
+
+
+def test_exportar_agenda_ics(client):
+    setup_admin(client)
+    post(client, "/admin/usuarios/nuevo", {"nombre": "Dra. Lucía", "usuario": "lucia", "rol": "doctor",
+                                           "clave": "doctor1"}, desde="/")
+    pid = crear_paciente(client)
+    post(client, "/agenda/cita/nueva", {"paciente_id": pid, "doctor_id": 2, "fecha": HOY, "hora": "10:00",
+                                        "duracion": 45, "motivo": "Limpieza, revisión; urgente",
+                                        "estado": "programada"}, desde="/agenda/cita/nueva")
+    r = client.get("/agenda/exportar.ics?doctor=2")
+    assert r.status_code == 200
+    assert r.mimetype == "text/calendar"
+    assert r.headers["Content-Disposition"] == 'attachment; filename="agenda_dra._lucia.ics"'
+    # desplegar líneas plegadas (RFC 5545) antes de revisar el contenido
+    texto = r.get_data(as_text=True).replace("\r\n ", "")
+    assert "BEGIN:VCALENDAR" in texto and texto.count("BEGIN:VEVENT") == 1
+    assert f"DTSTART:{HOY.replace('-', '')}T100000" in texto
+    assert f"DTEND:{HOY.replace('-', '')}T104500" in texto
+    assert "UID:cita-1@milesdental" in texto
+    assert "Motivo: Limpieza\\, revisión\\; urgente" in texto  # escapes RFC 5545
+    assert "\r\n" in texto
+
+
+def test_doctor_exporta_solo_su_agenda(client):
+    setup_admin(client)
+    post(client, "/admin/usuarios/nuevo", {"nombre": "Doc", "usuario": "doc", "rol": "doctor",
+                                           "clave": "doctor1"}, desde="/")
+    pid = crear_paciente(client)
+    post(client, "/agenda/cita/nueva", {"paciente_id": pid, "doctor_id": 1, "fecha": HOY, "hora": "09:00",
+                                        "duracion": 30, "estado": "programada"}, desde="/agenda/cita/nueva")
+    client.post("/logout", data={"_csrf": csrf(client, "/")})
+    login(client, "doc", "doctor1")
+    texto = client.get("/agenda/exportar.ics?doctor=1").get_data(as_text=True)
+    assert "BEGIN:VEVENT" not in texto  # la cita es del admin, no del doctor
