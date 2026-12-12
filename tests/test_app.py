@@ -295,3 +295,39 @@ def test_doctor_exporta_solo_su_agenda(client):
     login(client, "doc", "doctor1")
     texto = client.get("/agenda/exportar.ics?doctor=1").get_data(as_text=True)
     assert "BEGIN:VEVENT" not in texto  # la cita es del admin, no del doctor
+
+
+def test_control_de_acceso_por_ip(app, client):
+    setup_admin(client)
+    anonimo = app.test_client()  # sin sesión: así /login no redirige
+    # sin lista: cualquier equipo puede llegar a la pantalla de login
+    assert anonimo.get("/login", environ_base={"REMOTE_ADDR": "192.168.0.77"}).status_code == 200
+    # el administrador (desde localhost) define la lista
+    post(client, "/admin/acceso", {"ips": "192.168.0.20\n192.168.0.0/28"}, desde="/admin/acceso")
+    # equipo fuera de la lista: bloqueado aunque tenga la URL
+    r = anonimo.get("/login", environ_base={"REMOTE_ADDR": "192.168.0.77"})
+    assert r.status_code == 403
+    # equipo de la lista: entra
+    assert anonimo.get("/login", environ_base={"REMOTE_ADDR": "192.168.0.20"}).status_code == 200
+    # rango CIDR
+    assert anonimo.get("/login", environ_base={"REMOTE_ADDR": "192.168.0.5"}).status_code == 200
+    # localhost siempre puede entrar (el propio servidor)
+    assert anonimo.get("/login").status_code == 200
+
+
+def test_acceso_rechaza_lista_que_excluye_al_administrador(client):
+    setup_admin(client)
+    # el administrador entra desde 192.168.0.9 y excluye su propia IP: debe rechazarse
+    r = post(client, "/admin/acceso", {"ips": "192.168.0.20"}, desde="/admin/acceso",
+             environ_base={"REMOTE_ADDR": "192.168.0.9"})
+    assert "no incluye tu IP actual" in r.get_data(as_text=True)
+    # y la lista no se guardó
+    html = client.get("/admin/acceso").get_data(as_text=True)
+    contenido = re.search(r"<textarea[^>]*>(.*?)</textarea>", html, re.S).group(1)
+    assert "192.168.0.20" not in contenido
+
+
+def test_acceso_rechaza_entradas_invalidas(client):
+    setup_admin(client)
+    r = post(client, "/admin/acceso", {"ips": "esto-no-es-ip"}, desde="/admin/acceso")
+    assert "no son una IP o rango válido" in r.get_data(as_text=True)

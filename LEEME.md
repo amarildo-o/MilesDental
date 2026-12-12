@@ -116,6 +116,23 @@ Los datos son portables: la carpeta `datos/` creada en Linux sirve tal cual en W
 
 ---
 
+## Limitar quién puede abrir el programa (lista de IP)
+
+En **Configuración → Acceso** (solo administradores) escribe las IP de los equipos autorizados, una por línea, o un rango como `192.168.0.0/28`.
+
+- Si la lista está **vacía**, cualquier equipo de la red puede intentar entrar.
+- Si tiene entradas, los demás equipos ven «acceso denegado» aunque conozcan la dirección.
+- El propio servidor siempre puede entrar con `localhost`.
+- El programa no permite guardar una lista que excluya tu IP actual, para evitar bloquearte.
+
+Usa IP fijas (reserva DHCP en el router) para que la lista siga funcionando.
+
+**Si te bloqueaste** (por ejemplo, cambió la IP de tu equipo), entra desde el servidor y ejecuta, dentro de la carpeta `milesdental`:
+
+```bash
+.venv/bin/python -c "import sqlite3; c=sqlite3.connect('datos/dentalocal.db'); c.execute(\"UPDATE config SET valor='' WHERE clave='ips_permitidas'\"); c.commit()"
+```
+
 ## Para desarrolladores
 
 **Tecnología:** Python, Flask, SQLite (modo WAL) y Waitress como servidor. HTML con Jinja, CSS y JavaScript sin frameworks ni CDNs, para que funcione sin internet.

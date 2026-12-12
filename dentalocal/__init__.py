@@ -48,6 +48,15 @@ def create_app(test_config=None):
 
     # ---------- seguridad: sesión + CSRF ----------
     @app.before_request
+    def control_de_acceso():
+        from .acceso import CLAVE, parsear, permitida
+        fila = dbmod.get_db().execute("SELECT valor FROM config WHERE clave = ?", (CLAVE,)).fetchone()
+        redes, _ = parsear(fila["valor"] if fila else "")
+        if not permitida(request.remote_addr, redes):
+            abort(403, "Este equipo no tiene permiso para abrir MilesDental. "
+                       "Pide al administrador que lo agregue en Configuración → Acceso.")
+
+    @app.before_request
     def cargar_usuario():
         g.user = None
         uid = session.get("uid")

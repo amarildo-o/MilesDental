@@ -110,6 +110,33 @@ def clinica():
     return render_template("admin/clinica.html")
 
 
+# ---------------- acceso por IP ----------------
+@bp.route("/acceso", methods=["GET", "POST"])
+@roles()
+def acceso():
+    from ..acceso import CLAVE, entradas, parsear, permitida
+    db = get_db()
+    ip_actual = request.remote_addr
+    if request.method == "POST":
+        texto = request.form.get("ips", "")
+        redes, errores = parsear(texto)
+        if errores:
+            flash("Estas entradas no son una IP o rango válido: " + ", ".join(errores), "error")
+        elif redes and not permitida(ip_actual, redes):
+            flash(f"La lista no incluye tu IP actual ({ip_actual}). Agrégala o te quedarías sin acceso.", "error")
+        else:
+            db.execute("UPDATE config SET valor = ? WHERE clave = ?", ("\n".join(entradas(texto)), CLAVE))
+            db.commit()
+            flash("Lista de acceso guardada.", "ok")
+            return redirect(url_for("admin.acceso"))
+        valor = texto
+    else:
+        fila = db.execute("SELECT valor FROM config WHERE clave = ?", (CLAVE,)).fetchone()
+        valor = fila["valor"] if fila else ""
+    return render_template("admin/acceso.html", valor=valor, ip_actual=ip_actual,
+                           sin_restriccion=not entradas(valor))
+
+
 # ---------------- catálogo de tratamientos ----------------
 @bp.route("/tratamientos", methods=["GET", "POST"])
 @roles("doctor")

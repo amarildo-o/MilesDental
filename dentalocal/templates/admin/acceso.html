@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Acceso{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<form method="post" class="card narrow">
+  {{ csrf() }}
+  <h2>Equipos que pueden abrir MilesDental</h2>
+  <p class="small muted">Escribe una IP por línea, por ejemplo <code>192.168.0.20</code>, o un rango como <code>192.168.0.0/28</code>.</p>
+  <label class="field"><span>IP o rangos permitidos</span>
+    <textarea name="ips" rows="7" placeholder="Una IP o rango por línea">{{ valor }}</textarea>
+  </label>
+  <p class="small">Tu IP actual es <strong>{{ ip_actual }}</strong>.</p>
+  {% if sin_restriccion %}
+  <p class="small"><strong>Atención:</strong> La lista está vacía: cualquier equipo de la red puede intentar entrar (solo protege el inicio de sesión).</p>
+  {% endif %}
+  <p class="small muted">El propio servidor siempre puede entrar con <code>localhost</code>. Los equipos que no estén en la lista verán un mensaje de acceso denegado.</p>
+  <div class="actions"><button class="btn primary">Guardar</button></div>
+</form>
+{% endblock %}
