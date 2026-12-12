@@ -119,7 +119,6 @@ def init_db(app):
             "agenda_inicio": "08:00",
             "agenda_fin": "19:00",
             "agenda_intervalo": "30",
-            "ips_permitidas": "",
         }
         for k, v in defaults.items():
             conn.execute("INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)", (k, v))

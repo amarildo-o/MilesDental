@@ -3,7 +3,6 @@
   {% if g.user.rol == 'admin' %}
   <a href="{{ url_for('admin.usuarios') }}" class="{{ 'on' if request.endpoint in ('admin.usuarios', 'admin.usuario_form') }}">Usuarios</a>
   <a href="{{ url_for('admin.clinica') }}" class="{{ 'on' if request.endpoint == 'admin.clinica' }}">Clínica y agenda</a>
-  <a href="{{ url_for('admin.acceso') }}" class="{{ 'on' if request.endpoint == 'admin.acceso' }}">Acceso</a>
   {% endif %}
   <a href="{{ url_for('admin.tratamientos') }}" class="{{ 'on' if request.endpoint == 'admin.tratamientos' }}">Tratamientos y precios</a>
   {% if g.user.rol == 'admin' %}
